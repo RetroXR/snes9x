@@ -24,6 +24,7 @@
 #   Windows  snes9x_libretro.dll.zip          containing snes9x_libretro.dll
 #   Android  snes9x_libretro_android.so.zip   containing snes9x_libretro_android.so
 #   Linux    snes9x_libretro.so.zip           containing snes9x_libretro.so
+#   Linux arm64 snes9x_libretro_arm64.so.zip     containing snes9x_libretro.so
 #   macOS    snes9x_libretro_arm64.dylib.zip
 #            snes9x_libretro_x86_64.dylib.zip
 #              each containing snes9x_libretro.dylib
@@ -159,8 +160,16 @@ jobs:
   # The oldest Ubuntu runner: a shared library loads only against a glibc at
   # least as new as the one it was linked with.
   linux:
-    name: Linux x86_64
-    runs-on: ubuntu-22.04
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    # arm64 on GitHub's native arm64 runner (no cross compile): the same build,
+    # published beside the x86_64 one with an _arm64 suffix. The x86_64 asset
+    # keeps its old name, which retroXR builds already out there download.
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-22.04, suffix: '' }
+          - { arch: arm64, runner: ubuntu-22.04-arm, suffix: _arm64 }
     steps:
       - name: Install dependencies
         run: |
@@ -187,14 +196,14 @@ jobs:
           fi
           mkdir -p stage
           cp "${hits[0]}" stage/snes9x_libretro.so
-          (cd stage && zip -q -X ../snes9x_libretro.so.zip snes9x_libretro.so)
+          (cd stage && zip -q -X ../snes9x_libretro${{ matrix.suffix }}.so.zip snes9x_libretro.so)
           file stage/snes9x_libretro.so
-          ls -lh snes9x_libretro.so.zip
+          ls -lh snes9x_libretro${{ matrix.suffix }}.so.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: linux
-          path: snes9x_libretro.so.zip
+          name: linux${{ matrix.suffix }}
+          path: snes9x_libretro${{ matrix.suffix }}.so.zip
           if-no-files-found: error
 
   # Both architectures on one Apple Silicon runner. Unlike the other retroXR
@@ -278,7 +287,7 @@ jobs:
           cat > notes.md <<EOF
           snes9x libretro core built for retroXR, from \`$GITHUB_SHA\`.
 
-          Windows x86_64, Android arm64-v8a, Linux x86_64 and macOS arm64 and
+          Windows x86_64, Android arm64-v8a, Linux x86_64 and arm64, and macOS arm64 and
           x86_64. The source for these binaries is this tag.
 
           Over the stock buildbot build this carries the Satellaview's 8M Memory
@@ -304,6 +313,7 @@ jobs:
             dist/snes9x_libretro.dll.zip \
             dist/snes9x_libretro_android.so.zip \
             dist/snes9x_libretro.so.zip \
+            dist/snes9x_libretro_arm64.so.zip \
             dist/snes9x_libretro_arm64.dylib.zip \
             dist/snes9x_libretro_x86_64.dylib.zip \
             --repo "$GITHUB_REPOSITORY" --clobber
