@@ -1302,7 +1302,7 @@ bool retro_load_game_special(unsigned game_type, const struct retro_game_info *i
                  * late to be seen. The pointer is read during the load and
                  * cleared on the way out. */
                 S9xSetBSXSuppliedBIOS((const uint8_t*)romptr[0], romsize[0]);
-                rom_loaded = Memory.LoadROMMem((const uint8_t*)romptr[1],info[1].size);
+                rom_loaded = Memory.LoadROMMem((const uint8_t*)romptr[1],romsize[1]);
                 S9xSetBSXSuppliedBIOS(NULL, 0);
             }
 
